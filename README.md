@@ -183,8 +183,9 @@ Determines who manages the products:
 
 | Variable | Description | Default |
 | -------- | ----------- | ------- |
-| `$resourceOwnerMode` | "Fixed" (same group for all) or "Calculated" (unique per product) | `"Calculated"` |
+| `$resourceOwnerMode` | "Fixed" (same group for all), "Calculated" (unique per product) or "ManagedBy" (group from the managedBy attribute of the AD group) | `"Calculated"` |
 | `$productResourceOwner` | Resource owner group when using Fixed mode | `"Local/__HelloID_Administrators"` |
+| `$managedByResourceOwnerGroupSource` | Source of the managedBy resource owner groups in HelloID (ManagedBy mode only) | `"AD.LAN"` |
 | `$calculatedResourceOwnerGroupSource` | Source for calculated groups: "AzureAD" or "Local" | `"Local"` |
 | `$calculatedResourceOwnerGroupPrefix` | Prefix for calculated resource owner group names | `""` |
 | `$calculatedResourceOwnerGroupSuffix` | Suffix for calculated resource owner group names | `" Resource Owner"` |
@@ -221,6 +222,15 @@ By default, this scheduled task both creates AND removes (or disables) products 
 
 > [!WARNING]
 > Make sure your configuration is correct before running in production, especially the `$removeProductBehavior` setting. Use `$testRun = $true` and `$dryRun = $true` for initial testing.
+
+### ManagedBy resource owner mode
+
+With `$resourceOwnerMode = "ManagedBy"` the resource owner group of a product is taken from the `managedBy` attribute of the AD group:
+
+- Only AD groups whose `managedBy` is a **group** are synced. AD groups with an empty, user or unresolvable `managedBy` are out of scope.
+- An existing product of a group that falls out of scope (for example because `managedBy` is changed to a user) becomes obsolete and is handled by `$removeProductBehavior`. With `"Remove"` the product is permanently deleted.
+- The managedBy group is looked up in HelloID as `[$managedByResourceOwnerGroupSource]/[name of the managedBy group]`. If it does not exist in HelloID, no resource owner group is set and a warning is logged. A next run sets it (when `"resourceOwnerGroup"` is part of `$productPropertiesToUpdate`).
+- In Fixed and ManagedBy mode the resource owner group is never removed together with the product. In Calculated mode only Local groups whose name matches the calculated naming convention are removed.
 
 ### Function-based product configuration
 
