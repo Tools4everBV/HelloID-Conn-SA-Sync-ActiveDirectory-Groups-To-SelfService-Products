@@ -1082,7 +1082,6 @@ function Invoke-HelloIDRestMethod {
 #region script
 Write-StatusMessage -Event Information -Message "Starting synchronization of Active Directory Groups to HelloID Self service Products"
 
-
 # Validate resource owner mode and calculated mode configuration
 if ($resourceOwnerMode -notin @("Fixed", "Calculated", "ManagedBy")) {
     Write-SummaryMessage -Event "Failed" -Message "Configuration error: invalid resourceOwnerMode [$resourceOwnerMode]. Supported: Fixed, Calculated, ManagedBy."
@@ -1186,7 +1185,7 @@ try {
         # AD groups use "name" property, but the rest of this script expects "displayName" property (like Entra ID groups)
         # This mapping ensures compatibility with the product configuration function and all downstream logic
         $adGroup | Add-Member -MemberType NoteProperty -Name "displayName" -Value $adGroup.name -Force
-
+        
         if ($resourceOwnerMode -eq "ManagedBy") {
             $managedByObject = $null
             if (-not [string]::IsNullOrEmpty($adGroup.managedBy)) {
@@ -1203,9 +1202,7 @@ try {
                 continue
             }
 
-            $managedByGroupName = $null
-            if ($managedByIsGroup) { $managedByGroupName = $managedByObject.Name }
-            $adGroup | Add-Member -MemberType NoteProperty -Name "managedByGroupName" -Value $managedByGroupName -Force
+            $adGroup | Add-Member -MemberType NoteProperty -Name "managedByGroupName" -Value $managedByObject.Name -Force
         }
 
         [void]$sourceObjectsInScope.Add($adGroup)
@@ -2032,7 +2029,7 @@ try {
                         }
                         $changedProperties = (Compare-Object @splatCompareProperties -PassThru)
                         $newProperties = $changedProperties.Where( { $_.SideIndicator -eq "=>" })
-
+                        
                         if (($newProperties | Measure-Object).Count -gt 0) {
                             $needsUpdate = $true
                             $updateReasons += "Properties"
