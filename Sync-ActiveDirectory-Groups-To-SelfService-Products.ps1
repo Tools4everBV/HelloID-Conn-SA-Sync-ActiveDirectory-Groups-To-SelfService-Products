@@ -1,7 +1,7 @@
 #####################################################
 # HelloID-SA-Sync-ActiveDirectory-Groups-To-SelfService-Products
 #
-# Version: 3.1.1
+# Version: 3.1.2
 #####################################################
 $VerbosePreference = "SilentlyContinue"
 $informationPreference = "Continue"
@@ -1312,7 +1312,7 @@ try {
     $helloIDGroups = Invoke-HelloIDRestMethod @getHelloIDGroupsSplatParams
 
     $helloIDGroupsInScope = $null
-    $helloIDGroupsInScope = $helloIDGroups 
+    $helloIDGroupsInScope = @($helloIDGroups | Where-Object { $_.isDeleted -ne $true })
 
     $helloIDGroupsInScope | Add-Member -MemberType NoteProperty -Name SourceAndName -Value $null
     $helloIDGroupsInScope | ForEach-Object {
@@ -2427,7 +2427,7 @@ try {
                             }
                             
                             # Preserve action types that are NOT in the configuration
-                            $actionProperties = @('onRequest', 'onApprove', 'onDeny', 'onReturn', 'onWithdraw')
+                            $actionProperties = @('onRequest', 'onApprove', 'onDeny', 'onReturn', 'onWithdrawn')
                             foreach ($actionProperty in $actionProperties) {
                                 if ($actionProperty -notin $actionsToUpdate.Keys) {
                                     # Keep existing actions for this type as-is
@@ -2468,7 +2468,7 @@ try {
                             $currentProductInHelloID = $fullProductDetailsCache[$existingProduct.Code]
                             
                             if ($null -ne $currentProductInHelloID) {
-                                $actionProperties = @('onRequest', 'onApprove', 'onDeny', 'onReturn', 'onWithdraw')
+                                $actionProperties = @('onRequest', 'onApprove', 'onDeny', 'onReturn', 'onWithdrawn')
                                 foreach ($actionProperty in $actionProperties) {
                                     if (($currentProductInHelloID.$actionProperty | Measure-Object).Count -gt 0) {
                                         $updateBody | Add-Member -MemberType NoteProperty -Name $actionProperty -Value $currentProductInHelloID.$actionProperty -Force
@@ -3221,7 +3221,7 @@ try {
             else {
                 if ($obsoleteProductThresholdExceeded -eq $false) {
                     Write-StatusMessage -Event Warning -Message "DryRun: Would disable [$(($obsoleteProducts | Measure-Object).Count)] HelloID Self service Products"
-                    Write-StatusMessage -Event Warning -Message "DryRun: Would disable [$(($obsoleteProducts | Measure-Object).Count)] HelloID Self service Products"
+                    Write-SummaryMessage -Event Warning -Message "DryRun: Would disable [$(($obsoleteProducts | Measure-Object).Count)] HelloID Self service Products"
                 }
             }
         }
